@@ -87,7 +87,7 @@
   </div>
 
   <h2>Schema</h2>
-  <p>A new migration, <code>migrations/00002_create_sessions_table.sql</code> (the baseline <code>00001_init_schema.sql</code> is left untouched).</p>
+  <p>Part of the single initial migration, <code>migrations/00001_init_schema.sql</code>, which holds the schema as built.</p>
 <pre><code>CREATE TABLE sessions (
   id           UUID PRIMARY KEY,
   token_hash   TEXT NOT NULL UNIQUE,          -- SHA-256 of the cookie token
@@ -111,7 +111,7 @@ CREATE INDEX idx_sessions_expires_at ON sessions (expires_at);</code></pre>
   <table>
     <thead><tr><th>Area</th><th>Change</th></tr></thead>
     <tbody>
-      <tr><td><code>migrations/</code></td><td>New <code>00002_create_sessions_table.sql</code> with the schema above.</td></tr>
+      <tr><td><code>migrations/</code></td><td>The <code>sessions</code> table in <code>00001_init_schema.sql</code>.</td></tr>
       <tr><td><code>api/model/session/</code></td><td>New <code>Session</code> model (fields matching the table) plus a place for the <code>TableName()</code> if needed.</td></tr>
       <tr><td><code>api/repositories/session/</code></td><td>New repository: <code>Create</code>, <code>GetActiveByTokenHash</code> (filters <code>expires_at &gt; now</code>), <code>Touch</code> (sliding expiry), <code>Delete</code>, <code>DeleteByUserID</code>, <code>DeleteExpired</code>, <code>ListByUserID</code>. Repository tests with go-sqlmock, matching the product repo test style.</td></tr>
       <tr><td><code>util/session/</code> (or a small service)</td><td>Token helpers in one place: <code>NewToken()</code> using <code>crypto/rand</code> (32 bytes, base64url), and <code>HashToken(raw)</code> using <code>crypto/sha256</code>. Keeping the crypto in one file avoids it leaking into handlers.</td></tr>
