@@ -14,6 +14,7 @@ type User struct {
 	LastName  string
 	Username  string
 	Password  string
+	Timezone  string
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt gorm.DeletedAt
@@ -67,6 +68,7 @@ type Form struct {
 	LastName string `json:"lastName" validate:"required,max=255"`
 	Username string `json:"username" validate:"required,max=50"`
 	Password string `json:"password" validate:"required"`
+	Timezone string `json:"timezone" validate:"required,timezone"`
 }
 
 func (u *User) ToDto() *DTO {
@@ -108,6 +110,7 @@ func (f *Form) ToModel() (*User, error) {
 		LastName: f.LastName,
 		Username: f.Username,
 		Password: string(hashed),
+		Timezone: f.Timezone,
 	}, nil
 }
 

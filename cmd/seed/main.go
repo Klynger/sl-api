@@ -13,6 +13,8 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
+const seedTimezone = "UTC"
+
 func baseURL() string {
 	if u := os.Getenv("SEED_BASE_URL"); u != "" {
 		return u
@@ -46,6 +48,7 @@ func registerUser(ctx context.Context, client *http.Client, base, name, lastName
 		"lastName": lastName,
 		"username": username,
 		"password": password,
+		"timezone": seedTimezone,
 	})
 	if err != nil {
 		return false, err
@@ -121,7 +124,10 @@ func createProducts(ctx context.Context, client *http.Client, base string, names
 
 // createGroup creates a group and returns its id (from the JSON response).
 func createGroup(ctx context.Context, client *http.Client, base, name string) (string, error) {
-	resp, err := postJSON(ctx, client, base, "/v1/groups", map[string]any{"name": name})
+	resp, err := postJSON(ctx, client, base, "/v1/groups", map[string]any{
+		"name":     name,
+		"timezone": seedTimezone,
+	})
 	if err != nil {
 		return "", err
 	}

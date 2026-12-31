@@ -45,7 +45,8 @@ func (a *API) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	input := groupService.CreateGroupInput{
-		Name: form.Name,
+		Name:     form.Name,
+		Timezone: form.Timezone,
 	}
 
 	output, err := a.groupService.CreateGroup(r.Context(), input)
