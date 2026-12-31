@@ -15,8 +15,9 @@ spec:
     spec:
       containers:
         - name: api
-          # The tag is the sl-api commit the image was built from.
-          image: registry.localhost:5000/sl-api:4e66359
+          # scripts/deploy-local.sh fills in the tag: the commit the image was
+          # built from.
+          image: registry.localhost:5000/sl-api:__TAG__
           command: ["/sl-api/bin/api"]
           ports:
             - name: http

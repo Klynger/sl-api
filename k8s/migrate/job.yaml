@@ -1,11 +1,12 @@
 # Runs "migrate up" once per image version. A Job cannot be changed after it
-# is created, so the name carries the same tag as the image: bumping the tag
-# creates a new Job. The API does not wait for it: every migration must keep
-# working with the code already running (expand/contract).
+# is created, so the name carries the same tag as the image, and each version
+# gets a new Job. scripts/deploy-local.sh fills in the tag and replaces the API
+# only after this succeeds. The old API keeps running meanwhile, so every
+# migration must keep working with it (expand/contract).
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: migrate-4e66359
+  name: migrate-__TAG__
   namespace: sl-api
 spec:
   # A few retries cover Postgres not being ready yet, then the Job fails.
@@ -15,7 +16,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: migrate
-          image: registry.localhost:5000/sl-api:4e66359
+          image: registry.localhost:5000/sl-api:__TAG__
           command: ["/sl-api/bin/migrate", "up"]
           envFrom:
             - configMapRef:
