@@ -2,7 +2,7 @@
 
 What sl-api needs to run in a Kubernetes cluster. It lives here, next to the code, so everything about the app goes away with the app. The cluster itself (k3d config, image registry) lives in [personal-infra](https://github.com/Klynger/personal-infra), which only knows that sl-api exists.
 
-For now these are applied by hand against the local k3d cluster from personal-infra, always with server-side apply (`--server-side`). The API server then tracks which fields kubectl owns and compares only those, so fields it fills in itself, like the defaults inside the Postgres volume claim template, no longer show up as changes on every apply. Server-side apply prints `serverside-applied` whether or not anything changed: `kubectl diff --server-side -R -f k8s/` shows what an apply would actually change.
+For now these are applied to the local k3d cluster from personal-infra by [`scripts/deploy-local.sh`](../scripts/deploy-local.sh), always with server-side apply (`--server-side`). The API server then tracks which fields kubectl owns and compares only those, so fields it fills in itself, like the defaults inside the Postgres volume claim template, no longer show up as changes on every apply. Server-side apply prints `serverside-applied` whether or not anything changed, so use `kubectl diff --server-side -f <file>` to see what an apply would actually change.
 
 ## Config and secrets
 
@@ -33,7 +33,7 @@ Running the loop again updates the Secrets in place.
 The app has its own Postgres in the `sl-api` namespace. The API and migrations connect with the same user Postgres creates on first start. Postgres reads its user, password and database name only when it first creates its data folder, so changing those values later changes the Secrets but not the database.
 
 ```bash
-kubectl apply --server-side -R -f k8s/
+kubectl apply --server-side -f k8s/config.yaml -R -f k8s/postgres/
 kubectl -n sl-api rollout status statefulset/postgres
 ```
 
@@ -47,27 +47,30 @@ kubectl -n sl-api exec -it postgres-0 -- psql -U shoppinglist_user -d shoppingli
 
 ## API and migrations
 
-The API runs as the `sl-api` Deployment, reachable inside the cluster as the `sl-api` Service on port 80. From this machine it is reachable at `http://sl-api.localhost:8080`: port 8080 goes to Traefik (the k3d port mapping in personal-infra), and the `sl-api` Ingress routes that hostname to the Service. Any `*.localhost` name resolves to this machine, so each app in the cluster can have its own. Migrations run as a Job named `migrate-<tag>`, separate from the API, which does not wait for them: every migration must keep working with the code already running (expand/contract).
+The API runs as the `sl-api` Deployment, reachable inside the cluster as the `sl-api` Service on port 80. From this machine it is reachable at `http://sl-api.localhost:8080`: port 8080 goes to Traefik (the k3d port mapping in personal-infra), and the `sl-api` Ingress routes that hostname to the Service. Any `*.localhost` name resolves to this machine, so each app in the cluster can have its own. Migrations run as a Job named `migrate-<tag>`, separate from the API. The old version keeps serving while they run, so every migration must keep working with it (expand/contract).
 
-Both use the image `registry.localhost:5000/sl-api:<tag>`, where the tag is the commit the image was built from. Build that exact commit, not the working tree, so the tag always matches the code inside:
+### Deploying
+
+With the cluster running:
 
 ```bash
-TAG=$(git rev-parse --short HEAD)
-git archive --format=tar "$TAG" | docker build -t "localhost:5000/sl-api:$TAG" -
-docker push "localhost:5000/sl-api:$TAG"
+./scripts/deploy-local.sh            # the latest main on GitHub
+./scripts/deploy-local.sh <commit>   # any commit or branch
 ```
 
-### Deploying a new version
+It builds the image from that commit, never from uncommitted changes, pushes it to the local registry, runs the migrations and replaces the API once they succeed. If they fail, the running version stays.
 
-1. Build and push the new commit as above.
-2. Set the new tag in `k8s/api/deployment.yaml` (the image) and in `k8s/migrate/job.yaml` (the image and the Job name).
-3. `kubectl diff --server-side -R -f k8s/`, then `kubectl apply --server-side -R -f k8s/`.
+The tag is not committed. The manifests say `__TAG__` and the script fills in the commit, so a deploy needs no change in Git. Apply `k8s/api` and `k8s/migrate` only through the script. To see which version is running:
 
-The new Job runs `migrate up`, which applies only migrations the database does not have yet. The Deployment replaces the API Pod once the new one passes its `/livez` check. Old Jobs stay until deleted (`kubectl -n sl-api delete job migrate-<old-tag>`).
+```bash
+kubectl -n sl-api get deployment sl-api -o jsonpath='{.spec.template.spec.containers[0].image}{"\n"}'
+```
+
+Old Jobs stay until deleted (`kubectl -n sl-api delete job migrate-<old-tag>`).
 
 ### Rolling back
 
-Set the previous tag back, through a revert of the bump commit, and apply. The API goes back to the old image. The schema stays as it is, which is safe because migrations only add what older code ignores. Undoing a migration is a separate, deliberate step, and needs the newer image, since only it contains that migration's `down`.
+Deploy the previous commit with the same script. The API goes back to the old code and the schema stays as it is, which is safe because migrations only add what older code ignores. Undoing a migration is a separate, deliberate step, and needs the newer image, since only it contains that migration's `down`.
 
 ## Using it day to day
 
