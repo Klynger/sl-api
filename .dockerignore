@@ -1,0 +1,11 @@
+# Secrets and settings reach the container through its environment.
+.env
+k8s
+
+# Not needed to compile.
+.git
+.github
+.vibe-wise
+bin
+docs
+scripts

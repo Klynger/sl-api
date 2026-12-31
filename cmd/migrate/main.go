@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
 	"regexp"
@@ -34,8 +36,10 @@ func loadEnv() {
 
 	err := godotenv.Load(string(rootPath) + `/.env`)
 
-	if err != nil {
-		log.Fatalf("Error loading .env file")
+	// Containers have no .env: everything comes from their environment. A setting
+	// that is missing there still stops the program, in config.NewDB.
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		log.Fatalf("Error loading .env file: %v", err)
 	}
 }
 
