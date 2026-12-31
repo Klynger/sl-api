@@ -1,5 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
+-- A timezone, here and in groups, is an IANA name such as Europe/Lisbon. It has
+-- no default on purpose: whoever creates the row has to know it.
 CREATE TABLE users
 (
   id UUID PRIMARY KEY,
@@ -7,6 +9,7 @@ CREATE TABLE users
   last_name VARCHAR(255) NOT NULL,
   username VARCHAR(50) NOT NULL,
   password TEXT NOT NULL,
+  timezone TEXT NOT NULL,
   created_at TIMESTAMP NOT NULL,
   updated_at TIMESTAMP NOT NULL,
   deleted_at TIMESTAMP,
@@ -39,6 +42,7 @@ CREATE TABLE groups
 (
   id UUID PRIMARY KEY,
   name VARCHAR(255) NOT NULL,
+  timezone TEXT NOT NULL,
   created_at TIMESTAMP NOT NULL,
   updated_at TIMESTAMP NOT NULL,
   deleted_at TIMESTAMP

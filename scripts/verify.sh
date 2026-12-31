@@ -104,7 +104,7 @@ done
 curl -sf "$base/livez" >/dev/null || fail "API did not become healthy"
 
 cookie_jar=$(mktemp)
-user='{"name":"Ana","lastName":"Silva","username":"ana","password":"secret123"}'
+user='{"name":"Ana","lastName":"Silva","username":"ana","password":"secret123","timezone":"Europe/Lisbon"}'
 
 expect_body 201 '"username":"ana"' "register user returns the created user" \
   -X POST "$base/v1/users" -d "$user"
@@ -125,9 +125,15 @@ expect_body 201 '"id":"' "create product returns the created product" \
 expect_status 200 "list products" \
   -b "$cookie_jar" "$base/v1/products"
 expect_status 201 "create group" \
-  -b "$cookie_jar" -X POST "$base/v1/groups" -d '{"name":"Home"}'
+  -b "$cookie_jar" -X POST "$base/v1/groups" -d '{"name":"Home","timezone":"Europe/Lisbon"}'
 expect_status 422 "validation error on empty group name" \
-  -b "$cookie_jar" -X POST "$base/v1/groups" -d '{"name":""}'
+  -b "$cookie_jar" -X POST "$base/v1/groups" -d '{"name":"","timezone":"Europe/Lisbon"}'
+expect_body 422 '"INVALID_TIMEZONE"' "unknown time zone rejected" \
+  -b "$cookie_jar" -X POST "$base/v1/groups" -d '{"name":"Home","timezone":"Mars/Olympus"}'
+expect_body 422 '"field":"timezone"' "group without a time zone rejected" \
+  -b "$cookie_jar" -X POST "$base/v1/groups" -d '{"name":"Home"}'
+expect_body 422 '"field":"timezone"' "user without a time zone rejected" \
+  -X POST "$base/v1/users" -d '{"name":"Bia","lastName":"Silva","username":"bia","password":"secret123"}'
 
 # Rapid login attempts must eventually be rate limited. Run last so earlier
 # login assertions stay under the limit.

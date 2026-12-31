@@ -44,6 +44,8 @@ func mapValidationTag(fe validator.FieldError) (code, detail string) {
 			return errorsCommon.CodeInvalidDate, fmt.Sprintf("%s must be a valid date", fe.Field())
 		}
 		return errorsCommon.CodeInvalidDate, fmt.Sprintf("%s must follow %s format", fe.Field(), fe.Param())
+	case "timezone":
+		return errorsCommon.CodeInvalidTimezone, fmt.Sprintf("%s must be a valid IANA time zone name", fe.Field())
 	default:
 		return errorsCommon.CodeValidationFailed, fmt.Sprintf("something wrong on %s; %s", fe.Field(), fe.Tag())
 	}

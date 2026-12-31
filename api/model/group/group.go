@@ -10,6 +10,7 @@ import (
 type Group struct {
 	ID        uuid.UUID `gorm:"primarykey"`
 	Name      string    `gorm:"varchar(255);not null"`
+	Timezone  string
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	DeletedAt gorm.DeletedAt
@@ -28,11 +29,13 @@ type DTO struct {
 }
 
 type Form struct {
-	Name string `json:"name" validate:"required,min=1,max=255"`
+	Name     string `json:"name" validate:"required,min=1,max=255"`
+	Timezone string `json:"timezone" validate:"required,timezone"`
 }
 
 func (f *Form) ToModel() *Group {
 	return &Group{
-		Name: f.Name,
+		Name:     f.Name,
+		Timezone: f.Timezone,
 	}
 }

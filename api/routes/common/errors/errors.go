@@ -49,6 +49,7 @@ const (
 	CodeInvalidURL       = "INVALID_URL"
 	CodeAlphaSpace       = "ALPHA_SPACE"
 	CodeInvalidDate      = "INVALID_DATE"
+	CodeInvalidTimezone  = "INVALID_TIMEZONE"
 	CodeValidationFailed = "VALIDATION_FAILED"
 
 	CodeRateLimited = "RATE_LIMITED"

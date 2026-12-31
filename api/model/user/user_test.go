@@ -9,7 +9,7 @@ import (
 	testUtil "sl-api/util/test"
 )
 
-func TestFormToModelHashesPassword(t *testing.T) {
+func TestFormToModelHashesPasswordAndKeepsTimezone(t *testing.T) {
 	t.Parallel()
 
 	const plaintext = "sup3r-s3cret-pw"
@@ -18,10 +18,13 @@ func TestFormToModelHashesPassword(t *testing.T) {
 		LastName: "Silva",
 		Username: "ana",
 		Password: plaintext,
+		Timezone: "Europe/Lisbon",
 	}
 
 	model, err := form.ToModel()
 	testUtil.NoError(t, err)
+
+	testUtil.Equal(t, model.Timezone, "Europe/Lisbon")
 
 	if model.Password == plaintext {
 		t.Fatal("password was stored in plaintext")

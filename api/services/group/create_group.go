@@ -16,7 +16,8 @@ import (
 )
 
 type CreateGroupInput struct {
-	Name string
+	Name     string
+	Timezone string
 }
 
 type CreateGroupOutput struct {
@@ -39,8 +40,9 @@ func (s *GroupService) CreateGroup(ctx context.Context, input CreateGroupInput) 
 		memberRepo := groupMemberRepository.New(tx)
 
 		newGroup, err := groupRepo.Create(&groupModel.Group{
-			ID:   uuid.New(),
-			Name: input.Name,
+			ID:       uuid.New(),
+			Name:     input.Name,
+			Timezone: input.Timezone,
 		})
 
 		if err != nil {
