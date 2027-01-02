@@ -42,6 +42,12 @@ spec:
                 secretKeyRef:
                   name: production--sl-api--auth-session-store-secret
                   key: value
+          # Traefik learns that this Pod is going away a moment after the Pod is
+          # told to stop. Waiting first lets those last requests still be answered.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5
           # /livez never touches the database, so a Postgres outage marks
           # nothing unhealthy and causes no restart loop.
           readinessProbe:
