@@ -31,7 +31,10 @@ type ConfDB struct {
 	Username string `env:"DB_USER,required"`
 	Password string `env:"DB_PASS,required"`
 	DBName   string `env:"DB_NAME,required"`
-	Debug    bool   `env:"DB_DEBUG,required"`
+	// SSLMode is "disable" for a local database and "verify-full" for a remote one:
+	// encrypted, and only if the server proves it is the host we asked for.
+	SSLMode string `env:"DB_SSL_MODE,required"`
+	Debug   bool   `env:"DB_DEBUG,required"`
 }
 
 func New() *Conf {
