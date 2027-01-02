@@ -1,9 +1,15 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/gorilla/sessions"
 	"gorm.io/driver/postgres"
@@ -12,10 +18,15 @@ import (
 
 	"sl-api/api/routes"
 	"sl-api/config"
+	serverUtil "sl-api/util/server"
 	validatorUtil "sl-api/util/validator"
 )
 
 const fmtDBString = "host=%s user=%s password=%s dbname=%s port=%d sslmode=disable"
+
+// shutdownGrace is how long requests in progress get to finish. Cloud Run kills
+// the container 10 seconds after asking it to stop, so this stays below that.
+const shutdownGrace = 8 * time.Second
 
 // @title			Shopping list API
 // @version		1.0
@@ -58,8 +69,19 @@ func main() {
 		IdleTimeout:  conf.Server.TimeoutIdle,
 	}
 
-	log.Println("Starting server ", s.Addr)
-	if err := s.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		log.Fatal("Server startup failed")
+	// Both Kubernetes and Cloud Run ask a container to stop with SIGTERM. Ctrl+C
+	// sends the other one.
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+
+	listener, err := net.Listen("tcp", s.Addr)
+	if err != nil {
+		log.Fatalf("Server startup failed: %v", err)
 	}
+
+	log.Println("Starting server ", s.Addr)
+	if err := serverUtil.Run(ctx, s, listener, shutdownGrace); err != nil {
+		log.Fatalf("Server stopped with an error: %v", err)
+	}
+	log.Println("Server stopped")
 }
