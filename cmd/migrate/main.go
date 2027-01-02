@@ -19,7 +19,7 @@ import (
 
 const (
 	dialect     = "pgx"
-	fmtDBString = "postgres://%s:%s@%s:%d/%s?sslmode=disable"
+	fmtDBString = "postgres://%s:%s@%s:%d/%s?sslmode=%s"
 )
 
 var (
@@ -60,7 +60,7 @@ func main() {
 
 	c := config.NewDB()
 
-	dbString := fmt.Sprintf(fmtDBString, c.Username, c.Password, c.Host, c.Port, c.DBName)
+	dbString := fmt.Sprintf(fmtDBString, c.Username, c.Password, c.Host, c.Port, c.DBName, c.SSLMode)
 	db, err := goose.OpenDBWithDriver(dialect, dbString)
 	if err != nil {
 		log.Fatal(err)

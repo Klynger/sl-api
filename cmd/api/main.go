@@ -15,7 +15,7 @@ import (
 	validatorUtil "sl-api/util/validator"
 )
 
-const fmtDBString = "host=%s user=%s password=%s dbname=%s port=%d sslmode=disable"
+const fmtDBString = "host=%s user=%s password=%s dbname=%s port=%d sslmode=%s"
 
 // @title			Shopping list API
 // @version		1.0
@@ -32,11 +32,11 @@ func main() {
 		logLevel = gormlogger.Error
 	}
 
-	dbString := fmt.Sprintf(fmtDBString, conf.DB.Host, conf.DB.Username, conf.DB.Password, conf.DB.DBName, conf.DB.Port)
+	dbString := fmt.Sprintf(fmtDBString, conf.DB.Host, conf.DB.Username, conf.DB.Password, conf.DB.DBName, conf.DB.Port, conf.DB.SSLMode)
 	db, err := gorm.Open(postgres.Open(dbString), &gorm.Config{Logger: gormlogger.Default.LogMode(logLevel)})
 
 	if err != nil {
-		log.Fatal("DB connection start failure")
+		log.Fatalf("DB connection start failure: %v", err)
 	}
 
 	authStore := sessions.NewCookieStore([]byte(conf.StoreSessions.AuthSecret))
